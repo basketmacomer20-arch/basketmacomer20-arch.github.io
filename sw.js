@@ -1,6 +1,6 @@
 // Service worker: rende l'app disponibile offline.
 // Quando modifichi index.html, aumenta VERSION per forzare l'aggiornamento sui dispositivi.
-const VERSION = 'referto-v26';
+const VERSION = 'referto-v27';
 const FILES = [
   './',
   './index.html',

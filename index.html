@@ -292,6 +292,19 @@ table.ed td.c{text-align:center}
 .sig em{border-bottom:.6pt solid #000;font-style:normal;font-weight:700;min-height:4mm;padding-left:1mm}
 .sig .ln{border-bottom:.6pt solid #000;min-height:4mm}
 .note{font-size:6pt;color:#333;margin-top:2mm}
+.sheet2{margin-top:8mm;font-size:9pt}
+.sheet2 .sh-title b{font-size:16pt}
+.bxp{margin-bottom:5mm} .bxp td,.bxp th{height:6mm;text-align:center} .bxp td:first-child{text-align:left;width:70mm}
+.bx-team{margin-bottom:6mm}
+.bx-hd{display:flex;align-items:center;gap:3mm;font-size:12pt;margin-bottom:1.5mm}
+.bx-hd .let{border:1pt solid #000;width:6mm;height:6mm;display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+.bx-hd .bx-sc{margin-left:auto;font-size:16pt;font-weight:800}
+.bxt td,.bxt th{height:5.6mm;font-size:8.5pt}
+.bxt th{font-size:7.5pt}
+.bxt td.n{width:9mm;text-align:center;font-weight:700} .bxt td.c{width:13mm;text-align:center} .bxt td.pt{width:15mm;text-align:center;font-weight:800;font-size:10pt}
+.bxt td.fl{width:36mm;font-size:7.5pt}
+.bxt tr.ne td{color:#777}
+.bxt tr.tot td{font-weight:800;background:#eee}
 
 @media print{
   @page{size:A4 portrait;margin:5mm}
@@ -299,6 +312,7 @@ table.ed td.c{text-align:center}
   .noprint,#toast,#modal{display:none!important}
   .sheetwrap{padding:0;overflow:visible}
   .sheet{margin:0;padding:0;width:auto;min-height:0}
+  .sheet2{break-before:page;page-break-before:always;margin-top:0}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -901,7 +915,33 @@ function sheetHTML(g){
   <div class="sh-body"><div>${sheetTeam(g,s,0)}${sheetTeam(g,s,1)}</div><div>${sheetRunning(g,s)}</div></div>
   ${sheetFoot(g,s)}
   </div>`;
-  return h;
+  return h+sheetBox(g,s);
+}
+/* seconda pagina: tabellino punti e falli per giocatore */
+function sheetBox(g,s){
+  const I=g.info,maxP=Math.max(4,g.period);
+  const sh=[[],[]];g.teams.forEach((t,ti)=>t.players.forEach((p,i)=>{sh[ti][i]={1:0,2:0,3:0};}));
+  g.events.forEach(e=>{if(e.type==='pts'&&sh[e.team][e.pi])sh[e.team][e.pi][e.pts]++;});
+  const team=ti=>{const t=g.teams[ti],order=t.players.map((p,i)=>i).sort((a,b)=>numSort(t.players[a],t.players[b]));
+    const tot={1:0,2:0,3:0,f:0};
+    const rows=order.map(i=>{const p=t.players[i],c=sh[ti][i],f=s.pf[ti][i],ent=s.ent[ti].has(i),st=pStatus(f);
+      tot[1]+=c[1];tot[2]+=c[2];tot[3]+=c[3];tot.f+=f.length;
+      return `<tr class="${ent?'':'ne'}"><td class="n">${esc(p.num)}</td><td class="nm">${esc(p.last)} ${esc(p.first)}${p.captain?' <b>(CAP)</b>':''}</td>
+        <td class="c">${ent?'':'n.e.'}</td><td class="pt">${ent?s.pp[ti][i]:''}</td><td class="c">${c[1]||''}</td><td class="c">${c[2]||''}</td><td class="c">${c[3]||''}</td>
+        <td class="c"><b>${f.length||''}</b></td><td class="fl">${f.map(x=>fcode(x)).join(' ')}${st==='GD'?' <b>GD</b>':st==='5F'?' <b>5F</b>':''}</td></tr>`;}).join('');
+    const cf=s.cf[ti];
+    return `<div class="bx-team"><div class="bx-hd"><span class="let">${ti?'B':'A'}</span><b>${esc(t.name)}</b><span class="bx-sc">${s.score[ti]}</span></div>
+      <table class="bxt"><tr><th>N°</th><th>Giocatore</th><th></th><th>Punti</th><th>TL</th><th>Da 2</th><th>Da 3</th><th>Falli</th><th>Tipo falli</th></tr>${rows}
+      <tr class="tot"><td></td><td>Totale squadra</td><td></td><td class="pt">${s.score[ti]}</td><td class="c">${tot[1]}</td><td class="c">${tot[2]}</td><td class="c">${tot[3]}</td><td class="c">${tot.f}</td><td></td></tr>
+      <tr><td></td><td colspan="6">Allenatore: <b>${esc(t.coach)}</b></td><td class="c"><b>${cf.length||''}</b></td><td class="fl">${cf.map(x=>fcode(x)).join(' ')}</td></tr></table></div>`;};
+  const per=ti=>{let c='';for(let i=0;i<maxP;i++)c+=`<td class="c">${s.per[ti][i]||0}</td>`;return c;};
+  return `<div class="sheet sheet2">
+    <div class="sh-title" style="margin-bottom:3mm"><b>TABELLINO</b><span>${esc(I.competition)} · ${fmtDate(I.date)}${I.place?' · '+esc(I.place):''}</span></div>
+    <table class="bxp"><tr><th></th>${Array.from({length:maxP},(_,i)=>`<th>${perLabel(i+1)}</th>`).join('')}<th>Finale</th></tr>
+      ${[0,1].map(ti=>`<tr><td><b>${ti?'B':'A'} · ${esc(g.teams[ti].name)}</b></td>${per(ti)}<td class="c"><b>${s.score[ti]}</b></td></tr>`).join('')}</table>
+    ${team(0)}${team(1)}
+    <div class="note">TL = tiri liberi segnati · Da 2 / Da 3 = canestri segnati · n.e. = non entrato. Falli: P personale, T tecnico, U antisportivo, D da espulsione (il numero indica i tiri liberi assegnati); 5F = uscito per 5 falli; GD = espulso.</div>
+  </div>`;
 }
 function sheetTeam(g,s,ti){
   const t=g.teams[ti];
