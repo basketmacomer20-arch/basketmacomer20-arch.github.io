@@ -595,7 +595,7 @@ function renderBoard(){
   const pdots=n=>{let h='';for(let i=0;i<5;i++)h+=`<i class="${i<n?(n>=4?'f f4':'f'):''}"></i>`;return h;};
   const five=(ti)=>`<div class="bfive t${ti}">${b.teams[ti].five.map(p=>`<div class="bp ${p.f>=5?'out':''}"><b>${esc(p.num)}</b><span>${esc(p.last)}</span><em class="bpts">${p.p||0}</em><div class="bpf">${pdots(p.f||0)}</div></div>`).join('')}</div>`;
   $('#app').innerHTML=`<div class="board">
-    <div class="bper">${esc(b.per)}${b.finished?' · FINALE':''}</div>
+    ${b.finished?'<div class="bper">FINALE</div>':''}
     <div class="btop">${team(0)}
       <div class="bmid"><div class="bqs">${[1,2,3,4].map(q=>`<i class="${(b.pn||0)>=q?'on':''}"></i>`).join('')}${(b.pn||0)>4?`<em>OT${b.pn>5?b.pn-4:''}</em>`:''}</div><div class="bclock ${b.iv?'iv':b.running?'run':''}" id="bclock">${b.iv?fmtMS((b.iv.end-Date.now())/1000):fmtClock(boardClock())}</div>
         ${b.iv?`<div class="bivl">${esc(b.iv.lbl)}</div>`:b.to?`<div class="btoc t${b.to.team}"><em>TIMEOUT<small>${esc(b.teams[b.to.team].name)}</small></em><b id="bto">${toLeft}</b></div>`
